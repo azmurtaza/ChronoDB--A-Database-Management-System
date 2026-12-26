@@ -1,5 +1,7 @@
 #include "graph.h"
 
+#include <cstdint>
+
 // --- Graph Class Implementation ---
 
 void Graph::addVertex(const std::string &name) {
@@ -145,23 +147,23 @@ void Graph::dijkstra(const std::string &startNode, const std::string &endNode) {
     return;
   }
 
-  std::unordered_map<std::string, int> distances;
+  const auto unreachable = std::numeric_limits<std::int64_t>::max();
+  std::unordered_map<std::string, std::int64_t> distances;
   std::unordered_map<std::string, std::string> parent;
 
   for (const auto &pair : adjacencyList) {
-    distances[pair.first] = std::numeric_limits<int>::max();
+    distances[pair.first] = unreachable;
   }
   distances[startNode] = 0;
 
-  std::priority_queue<std::pair<int, std::string>,
-                      std::vector<std::pair<int, std::string>>,
-                      std::greater<std::pair<int, std::string>>>
+  using QueueEntry = std::pair<std::int64_t, std::string>;
+  std::priority_queue<QueueEntry, std::vector<QueueEntry>, std::greater<QueueEntry>>
       pq;
 
   pq.push({0, startNode});
 
   while (!pq.empty()) {
-    int currentDist = pq.top().first;
+    std::int64_t currentDist = pq.top().first;
     std::string current = pq.top().second;
     pq.pop();
 
@@ -175,15 +177,16 @@ void Graph::dijkstra(const std::string &startNode, const std::string &endNode) {
       std::string nextNode = neighbor.first;
       int weight = neighbor.second;
 
-      if (distances[current] + weight < distances[nextNode]) {
-        distances[nextNode] = distances[current] + weight;
+      const std::int64_t candidate = currentDist + weight;
+      if (candidate < distances[nextNode]) {
+        distances[nextNode] = candidate;
         parent[nextNode] = current;
-        pq.push({distances[nextNode], nextNode});
+        pq.push({candidate, nextNode});
       }
     }
   }
 
-  if (distances[endNode] == std::numeric_limits<int>::max()) {
+  if (distances[endNode] == unreachable) {
     std::cout << "No path found from " << startNode << " to " << endNode
               << std::endl;
   } else {
